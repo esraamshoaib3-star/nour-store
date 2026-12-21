@@ -1314,7 +1314,9 @@ function startApp() {
         state.sheetError = "sheet unavailable";
         renderProducts();
       };
-      const go = () => fetch(SHEET_CSV_URL, { cache: "no-store" })
+      const override = new URLSearchParams(location.search).get("sheet");
+      const SRC = override ? override : SHEET_CSV_URL;
+      const go = () => fetch(SRC, { cache: "no-store" })
         .then(r => { if (!r.ok) throw new Error("HTTP " + r.status); return r.text(); })
         .then(text => { if (applyText(text) === false) fail(); })
         .catch(fail);
