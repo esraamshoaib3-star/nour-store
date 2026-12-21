@@ -331,6 +331,8 @@ function startApp() {
 
       const waDigits = (s.whatsapp || '').replace(/\D/g, '') || '201000000000';
       document.getElementById('footer-whatsapp-label').textContent = `واتساب: +${waDigits}`;
+      const fwLink = document.getElementById('footer-whatsapp-link');
+      if (fwLink) { fwLink.setAttribute('href', `https://wa.me/${waDigits}`); fwLink.setAttribute('target', '_blank'); fwLink.setAttribute('rel', 'noopener'); }
     }
 
     function showToast(message, type = 'success') {
@@ -659,7 +661,9 @@ function startApp() {
       if (window.lucide) lucide.createIcons({ root: content });
       content.querySelectorAll('[data-demo-wa]').forEach(el => el.addEventListener('click', (e) => {
         e.preventDefault();
-        showToast('ده رقم تجريبي في نسخة العرض، مفيش تواصل حقيقي');
+        const wa = (state.settings.whatsapp || '').replace(/\D/g, '') || '201000000000';
+        const msg = `استفسار عن: ${p.name}\nالمقاس: ${sel.size}\nاللون: ${sel.color}\nالكمية: ${sel.qty}`;
+        window.open(`https://wa.me/${wa}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener');
       }));
       content.querySelectorAll('[data-sel-size]').forEach(b => {
         b.addEventListener('click', () => {
@@ -1176,8 +1180,10 @@ function startApp() {
 
       document.querySelectorAll('[data-demo-wa]').forEach(el => {
         el.addEventListener('click', (e) => {
+          if (el.getAttribute('href')) return;
           e.preventDefault();
-          showToast('ده رقم تجريبي في نسخة العرض، مفيش تواصل حقيقي');
+          const wa = (state.settings.whatsapp || '').replace(/\D/g, '') || '201000000000';
+          window.open('https://wa.me/' + wa, '_blank', 'noopener');
         });
       });
 
