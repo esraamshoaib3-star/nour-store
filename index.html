@@ -1009,7 +1009,7 @@ function startApp() {
   <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
   <path d="M3 6h18" />
   <path d="M16 10a4 4 0 0 1-8 0" /></svg>
-            <span>معاينة الطلب (نسخة تجريبية)</span>
+            <span>تأكيد الطلب</span>
           </button>
         </form>
       `;
@@ -1093,10 +1093,15 @@ function startApp() {
   <path d="M12 8h.01" /></svg>
             </div>
             <div>
-              <h4 class="text-lg sm:text-xl font-extrabold text-stone-900">دي معاينة للطلب، مش طلب حقيقي</h4>
-              <p class="text-xs sm:text-sm text-stone-500 mt-1 leading-relaxed">ده متجر تجريبي من نور ستور. الطلب اللي فوق متسجلش ومش هيوصل لحد، ومفيش دفع بيتم.</p>
-              <p class="text-[11px] text-stone-400 mt-1">رقم الطلب للعرض: <strong class="text-stone-600">${escapeHtml(order.id)}</strong></p>
+              <h4 class="text-lg sm:text-xl font-extrabold text-stone-900">الطلب جاهز</h4>
+              <p class="text-xs sm:text-sm text-stone-500 mt-1 leading-relaxed">اضغطي الزرار الأخضر، هيتفتح واتساب برسالة الطلب كاملة جاهزة، وإنتي اللي بتدوسي إرسال.</p>
+              <p class="text-[11px] text-stone-400 mt-1">رقم الطلب: <strong class="text-stone-600">${escapeHtml(order.id)}</strong></p>
             </div>
+            <a href="https://wa.me/${waDigits}?text=${encodeURIComponent(lines)}" target="_blank" rel="noopener" class="flex items-center justify-center gap-2 w-full py-3.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="w-5 h-5"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" /></svg>
+              إرسال الطلب على واتساب
+            </a>
+            <p class="text-[11px] text-stone-400" dir="ltr">wa.me/${waDigits}</p>
             <div class="p-4 rounded-2xl bg-stone-50 border border-stone-200 text-right text-xs sm:text-sm space-y-1 text-stone-700">
               <div><strong>العميل:</strong> ${escapeHtml(order.customerName)} (${escapeHtml(order.phone)})</div>
               <div><strong>العنوان:</strong> ${escapeHtml(order.city)} - ${escapeHtml(order.address)}</div>
