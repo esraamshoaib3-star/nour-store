@@ -247,6 +247,8 @@ function startApp() {
     const CATEGORIES = ['الكل', 'رجالي', 'حريمي', 'كاجوال', 'عروض'];
 
     const STORAGE_KEY = 'noor_store_sheet_v1';
+    const CART_KEY = 'noor_store_cart_v1';
+    const WISHLIST_KEY = 'noor_store_wishlist_v1';
 
     let state = {
       settings: { ...DEFAULT_SETTINGS },
@@ -265,15 +267,59 @@ function startApp() {
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return;
-        const parsed = JSON.parse(raw);
-        if (parsed.settings) state.settings = { ...DEFAULT_SETTINGS, ...parsed.settings };
-        if (Array.isArray(parsed.products) && parsed.products.length) state.products = parsed.products;
-        if (Array.isArray(parsed.cart)) state.cart = parsed.cart;
-        if (Array.isArray(parsed.wishlist)) state.wishlist = parsed.wishlist;
-        if (Array.isArray(parsed.orders)) state.orders = parsed.orders;
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed.settings) state.settings = { ...DEFAULT_SETTINGS, ...parsed.settings };
+          if (Array.isArray(parsed.products) && parsed.products.length) state.products = parsed.products;
+          if (Array.isArray(parsed.orders)) state.orders = parsed.orders;
+        }
       } catch (e) {
         // Ignore storage errors in restricted environments
+      }
+      // The cart and the wishlist live in their own keys, separate from the shop data the sheet provides.
+      try {
+        const cartRaw = localStorage.getItem(CART_KEY);
+        if (cartRaw) {
+          const cart = JSON.parse(cartRaw);
+          if (Array.isArray(cart)) state.cart = cart.filter(i => i && i.productId && i.qty > 0);
+        }
+      } catch (e) {}
+      try {
+        const wishRaw = localStorage.getItem(WISHLIST_KEY);
+        if (wishRaw) {
+          const wish = JSON.parse(wishRaw);
+          if (Array.isArray(wish)) state.wishlist = wish.filter(id => typeof id === 'string');
+        }
+      } catch (e) {}
+    }
+
+    function saveCartAndWishlist() {
+      try {
+        localStorage.setItem(CART_KEY, JSON.stringify(state.cart));
+        localStorage.setItem(WISHLIST_KEY, JSON.stringify(state.wishlist));
+      } catch (e) {}
+    }
+
+    function reconcileCart(force) {
+      // While the sheet is loading (or failed) the product list is not authoritative, so leave the cart alone.
+      if (!force && (state.sheetPending || state.sheetError)) return;
+      const byId = new Map(state.products.map(p => [p.id, p]));
+      const removed = [];
+      const changed = [];
+      state.cart = state.cart.filter(item => {
+        const p = byId.get(item.productId);
+        if (!p) { removed.push(item.name || 'منتج'); return false; }
+        if (typeof item.priceAtAdd === 'number' && item.priceAtAdd !== p.price) {
+          changed.push({ name: p.name, from: item.priceAtAdd, to: p.price });
+          item.priceAtAdd = p.price;
+        }
+        return true;
+      });
+      state.wishlist = state.wishlist.filter(id => byId.has(id));
+      if (removed.length || changed.length) {
+        const prev = state.cartNotice || { removed: [], changed: [] };
+        state.cartNotice = { removed: prev.removed.concat(removed), changed: prev.changed.concat(changed) };
+        saveCartAndWishlist();
       }
     }
 
@@ -282,10 +328,9 @@ function startApp() {
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           settings: state.settings,
           products: state.products,
-          cart: state.cart,
-          wishlist: state.wishlist,
           orders: state.orders
         }));
+        saveCartAndWishlist();
       } catch (e) {
         // Ignore storage errors
       }
@@ -712,7 +757,8 @@ function startApp() {
       if (existing) {
         existing.qty = Math.min(20, existing.qty + qty);
       } else {
-        state.cart.push({ key: `${productId}_${size}_${color}`, productId, size, color, qty });
+        const prod = state.products.find(p => p.id === productId);
+        state.cart.push({ key: `${productId}_${size}_${color}`, productId, size, color, qty, priceAtAdd: prod ? prod.price : null, name: prod ? prod.name : '' });
       }
       saveState();
       updateBadges();
@@ -752,11 +798,17 @@ function startApp() {
       const footer = document.getElementById('cart-footer');
       const progressWrap = document.getElementById('shipping-progress-wrap');
 
-      // Filter out deleted products gracefully
-      state.cart = state.cart.filter(i => state.products.some(p => p.id === i.productId));
+      // Drop products that are gone from the shop and flag prices that moved since they were added
+      reconcileCart();
+      const notice = state.cartNotice;
+      const noticeHtml = (notice && (notice.removed.length || notice.changed.length)) ? `
+        <div class="mb-3 rounded-xl border border-amber-300 bg-amber-50 p-3 text-[12px] leading-relaxed text-amber-900">
+          ${notice.removed.length ? `<div class="mb-1"><b>اتشال من السلة:</b> ${notice.removed.map(n => escapeHtml(n)).join('، ')} — مابقوش متاحين في المتجر.</div>` : ''}
+          ${notice.changed.map(c => `<div class="mb-1">سعر «${escapeHtml(c.name)}» اتغير من ${formatPrice(c.from)} لـ ${formatPrice(c.to)}، والسلة بتحسب السعر الجديد.</div>`).join('')}
+        </div>` : '';
 
       if (!state.cart.length) {
-        container.innerHTML = `
+        container.innerHTML = noticeHtml + `
           <div class="text-center py-16">
             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="w-12 h-12 text-stone-300 mx-auto mb-3"><svg
   class="lucide lucide-shopping-bag"
@@ -799,7 +851,7 @@ function startApp() {
         progressWrap.classList.add('hidden');
       }
 
-      container.innerHTML = state.cart.map(item => {
+      container.innerHTML = noticeHtml + state.cart.map(item => {
         const p = state.products.find(x => x.id === item.productId);
         return `
           <div class="flex gap-3 p-3 rounded-2xl bg-stone-50 border border-stone-200/70">
@@ -1339,9 +1391,9 @@ function startApp() {
       applyBrandTheme();
       document.title = state.settings.storeName;
       state.products = products;
-      state.cart = [];
-      state.wishlist = [];
       state.appliedCoupon = null;
+      reconcileCart(true);
+      saveCartAndWishlist();
       return true;
     }
 
