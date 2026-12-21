@@ -1335,11 +1335,9 @@ function startApp() {
         }
       }
       if (!products.length) return false;
-      if (Object.keys(settings).length) {
-        state.settings = Object.assign({}, state.settings, settings);
-        applyBrandTheme();
-        document.title = state.settings.storeName;
-      }
+      state.settings = Object.assign({}, DEFAULT_SETTINGS, settings);
+      applyBrandTheme();
+      document.title = state.settings.storeName;
       state.products = products;
       state.cart = [];
       state.wishlist = [];
