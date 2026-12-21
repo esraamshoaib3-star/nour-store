@@ -1065,6 +1065,7 @@ function startApp() {
           `المحافظة: ${order.city}`,
           `العنوان: ${order.address}`,
           `الدفع: ${order.payment}`,
+          order.notes ? `ملاحظات: ${order.notes}` : null,
           `---`,
           ...order.items.map(i => `• ${i.name} (${i.size} / ${i.color}) × ${i.qty} = ${formatPrice(i.price * i.qty)}`),
           `---`,
