@@ -1065,8 +1065,16 @@ function startApp() {
         renderCart();
 
         const waDigits = (state.settings.whatsapp || '').replace(/\D/g, '') || '201000000000';
-        const payTarget = order.payment === 'فودافون كاش' ? String(state.settings.vodafoneCash || '').trim()
-                        : order.payment === 'إنستا باي' ? String(state.settings.instaPay || '').trim() : '';
+        const normPay = (v, isPhone) => {
+          const raw = String(v || '').trim();
+          if (!isPhone) return raw;
+          const d = raw.replace(/[^\d]/g, '');
+          if (/^1\d{9}$/.test(d)) return '0' + d;
+          if (/^20\d{10}$/.test(d)) return '0' + d.slice(2);
+          return raw;
+        };
+        const payTarget = order.payment === 'فودافون كاش' ? normPay(state.settings.vodafoneCash, true)
+                        : order.payment === 'إنستا باي' ? normPay(state.settings.instaPay, false) : '';
         const lines = [
           `طلب جديد من متجر ${state.settings.storeName}`,
           `رقم الطلب: ${order.id}`,
