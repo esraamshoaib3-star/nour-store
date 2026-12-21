@@ -318,7 +318,8 @@ function startApp() {
       state.wishlist = state.wishlist.filter(id => byId.has(id));
       if (removed.length || changed.length) {
         const prev = state.cartNotice || { removed: [], changed: [] };
-        state.cartNotice = { removed: prev.removed.concat(removed), changed: prev.changed.concat(changed) };
+        const uniq = (list) => list.filter((v, i) => list.findIndex(w => JSON.stringify(w) === JSON.stringify(v)) === i);
+        state.cartNotice = { removed: uniq(prev.removed.concat(removed)), changed: uniq(prev.changed.concat(changed)) };
         saveCartAndWishlist();
       }
     }
@@ -1393,7 +1394,7 @@ function startApp() {
       state.products = products;
       state.appliedCoupon = null;
       reconcileCart(true);
-      saveCartAndWishlist();
+      saveState();
       return true;
     }
 
